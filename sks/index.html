@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4f46e5">
+  <title>Interactive Learning Cards</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="flashcards5.css">
+  <script src="flashcards5.js" defer></script>
+</head>
+<body>
+
+  <div class="sticky-stats-wrapper">
+    <quiz-stats></quiz-stats>
+  </div>
+
+  <header>
+    <h1>Interactive Learning Cards</h1>
+    <p>Write your answer, choose a self-assessment button, and check the official answer below</p>
+
+    <nav class="deck-navbar" role="tablist" aria-label="Chapter navigation and import">
+      <button data-url="ELWIS%20-%20Navigation.htm" type="button" role="tab" aria-selected="false" class="chapter-tab">Navigation</button>
+      <button data-url="ELWIS%20-%20Schifffahrtsrecht.htm" type="button" role="tab" aria-selected="false" class="chapter-tab">Schifffahrtsrecht</button>
+      <button data-url="ELWIS%20-%20Seemannschaft%20I.htm" type="button" role="tab" aria-selected="false" class="chapter-tab">Seemannschaft I</button>
+      <button data-url="ELWIS%20-%20Seemannschaft%20II.htm" type="button" role="tab" aria-selected="false" class="chapter-tab">Seemannschaft II</button>
+      <button data-url="ELWIS%20-%20Wetterkunde.htm" type="button" role="tab" aria-selected="false" class="chapter-tab">Wetterkunde</button>
+
+      <button type="button" id="import-trigger" class="chapter-tab import-tab" title="Import local HTML file (with optional PNG images)">📂 Import HTML</button>
+      <input type="file" id="html-importer" accept=".html,.htm,.png,.jpg,.jpeg,.gif,.svg" multiple hidden>
+    </nav>
+  </header>
+
+  <main class="deck" aria-label="Study Learning Cards">
+
+    <flash-card number="1">
+      <card-question>How do Web Components project clean HTML tags into a layout?</card-question>
+      <card-answer>By using named <strong>&lt;slot&gt;</strong> elements inside a Shadow DOM template.</card-answer>
+    </flash-card>
+
+    <flash-card number="2">
+      <card-question>Why are the question numbers generated automatically?</card-question>
+      <card-answer>Because each <code>&lt;flash-card&gt;</code> extracts its <code>Nummer</code> or calculates its position in the deck.</card-answer>
+    </flash-card>
+
+    <flash-card number="3">
+      <card-question>What happens when you import an HTML file?</card-question>
+      <card-answer>The parser extracts every <code>Nummer</code>, <code>&lt;strong&gt;</code> question, question image, and answer paragraph into new cards.</card-answer>
+    </flash-card>
+
+  </main>
+
+</body>
+</html>

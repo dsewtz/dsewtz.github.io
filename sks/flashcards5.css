@@ -1,0 +1,159 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background-color: #f3f4f6;
+  color: #1f2937;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4.5rem 1.25rem 6rem;
+  min-height: 100vh;
+}
+
+/* Fixed Top Counter Bar */
+.sticky-stats-wrapper {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  padding: 0.65rem 1.25rem 0.4rem;
+  background: linear-gradient(to bottom, #f3f4f6 75%, rgba(243, 244, 246, 0));
+  pointer-events: none;
+}
+
+quiz-stats {
+  width: 100%;
+  max-width: 780px;
+  pointer-events: auto;
+}
+
+header {
+  text-align: center;
+  margin: 0.5rem 0 1.5rem;
+  width: 100%;
+  max-width: 780px;
+}
+
+header h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 0.35rem;
+}
+
+header p {
+  color: #6b7280;
+  font-size: 0.9rem;
+  margin-bottom: 0;
+}
+
+/* Consecutive Full-Width Menu Bar */
+.deck-navbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0;
+  margin-top: 1.25rem;
+  width: 100%;
+  background-color: #ffffff;
+  border: 2px solid #cbd5e1;
+  border-radius: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+}
+
+.deck-navbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Unified Menu Items (Chapters + Import HTML) */
+.chapter-tab {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  margin: 0;
+  background-color: transparent;
+  color: #374151;
+  border: none;
+  border-right: 1px solid #cbd5e1;
+  padding: 0.52rem 0.72rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.chapter-tab:hover {
+  background-color: #f3f4f6;
+  color: #111827;
+}
+
+.chapter-tab[aria-selected="true"] {
+  background-color: #eef2ff;
+  color: #4338ca;
+  font-weight: 700;
+}
+
+/* Flush-Right Menu Item for Import HTML */
+.import-tab {
+  margin-left: auto;
+  border-right: none;
+  border-left: 1px solid #cbd5e1;
+  color: #4338ca;
+}
+
+.import-tab:hover {
+  background-color: #eef2ff;
+  color: #3730a3;
+}
+
+.deck {
+  display: block;
+  width: 100%;
+  max-width: 780px;
+}
+
+flash-card {
+  display: block;
+  width: 100%;
+  margin-bottom: 1rem;
+}
+
+flash-card[hidden] {
+  display: none;
+}
+
+flash-card:last-of-type {
+  margin-bottom: 0;
+}
+
+card-question {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #111827;
+}
+
+card-answer {
+  display: block;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: #1f2937;
+}
+
+card-answer p:last-child {
+  margin-bottom: 0;
+}
