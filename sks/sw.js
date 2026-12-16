@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sks-fragen-elwis-v02';
+const CACHE_NAME = 'sks-fragen-elwis-v03';
 
 const CORE_ASSETS = [
   '/sks/',
