@@ -2,8 +2,8 @@ const META_KEY = `flashcards5_meta_${location.pathname}`;
 const CHAPTER_PREFIX = `flashcards5_chapter_${location.pathname}_`;
 
 const store = {
-  getMeta: () => JSON.parse(localStorage.getItem(META_KEY) || '{"activeChapter":"default"}'),
-  setMeta: (m) => localStorage.setItem(META_KEY, JSON.stringify(m)),
+  getMeta: () => JSON.parse(localStorage.getItem(META_KEY) || '{"activeChapter":"default","readMode":false}'),
+  setMeta: (m) => localStorage.setItem(META_KEY, JSON.stringify({ ...store.getMeta(), ...m })),
   getChapterId: () => store.getMeta().activeChapter || 'default',
   getChapter: (id = store.getChapterId()) =>
     JSON.parse(localStorage.getItem(CHAPTER_PREFIX + id) || '{"deck":null,"cards":{},"shuffle":false}'),
@@ -12,31 +12,57 @@ const store = {
 };
 
 /* ==========================================================================
-   1. Top-Zähler & Filterleiste (<quiz-stats>)
+   1. Zweizeilige Top-Bar: Zeile 1 (Modus, Shuffle, Reset) & Zeile 2 (Stats)
    ========================================================================== */
 class QuizStats extends HTMLElement {
   connectedCallback() {
     this.innerHTML = `
-      <div class="scores" role="group" aria-label="Karten filtern">
-        <button type="button" class="filter-btn stat-correct" data-filter="correct" title="Richtige Karten"><span class="dot"></span><span id="c-correct">0</span></button>
-        <button type="button" class="filter-btn stat-unknown" data-filter="unknown" title="Unbekannte Karten"><span class="dot"></span><span id="c-unknown">0</span></button>
-        <button type="button" class="filter-btn stat-false" data-filter="false" title="Falsche Karten"><span class="dot"></span><span id="c-false">0</span></button>
-        <button type="button" class="total-btn" id="clear-filter" title="Alle anzeigen">/ <span id="c-total">0</span></button>
+      <div class="controls-row">
+        <label class="mode-switch" title="Zwischen Quiz-Modus und Lese-Modus wechseln">
+          <input type="checkbox" id="mode-cb">
+          <span class="mode-option opt-quiz">Quiz-Modus</span>
+          <span class="mode-option opt-read">Lese-Modus</span>
+        </label>
+
+        <label class="shuffle-toggle" title="Zufällige ungesehene Karte">
+          <input type="checkbox" id="shuffle-cb">
+          <span>Shuffle</span>
+        </label>
+
+        <button type="button" class="reset-btn" id="reset-btn">↺ Fortschritt zurücksetzen</button>
       </div>
-      <div class="progress-track" aria-hidden="true">
-        <div class="progress-segment seg-correct" id="b-correct"></div>
-        <div class="progress-segment seg-unknown" id="b-unknown"></div>
-        <div class="progress-segment seg-false" id="b-false"></div>
-      </div>
-      <div class="controls">
-        <label class="shuffle-toggle" title="Zufällige ungesehene Karte"><input type="checkbox" id="shuffle-cb"><span>Shuffle</span></label>
-        <button type="button" class="reset-btn" id="reset-btn" title="Kapitel zurücksetzen">↺</button>
+
+      <div class="stats-row">
+        <div class="scores" role="group" aria-label="Karten filtern">
+          <button type="button" class="filter-btn stat-correct" data-filter="correct" title="Richtige Karten"><span class="dot"></span><span id="c-correct">0</span></button>
+          <button type="button" class="filter-btn stat-unknown" data-filter="unknown" title="Unbekannte Karten"><span class="dot"></span><span id="c-unknown">0</span></button>
+          <button type="button" class="filter-btn stat-false" data-filter="false" title="Falsche Karten"><span class="dot"></span><span id="c-false">0</span></button>
+          <button type="button" class="total-btn" id="clear-filter" title="Alle anzeigen">/ <span id="c-total">0</span></button>
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-segment seg-correct" id="b-correct"></div>
+          <div class="progress-segment seg-unknown" id="b-unknown"></div>
+          <div class="progress-segment seg-false" id="b-false"></div>
+        </div>
       </div>`;
 
+    this.modeCb = this.querySelector('#mode-cb');
     this.shuffleCb = this.querySelector('#shuffle-cb');
+
+    // Gespeicherten Modus & Shuffle-Zustand wiederherstellen
+    const isRead = Boolean(store.getMeta().readMode);
+    this.modeCb.checked = isRead;
+    if (isRead) document.body.dataset.mode = 'read';
+
     this.shuffleCb.checked = Boolean(store.getChapter().shuffle);
 
-    // Filter wird rein über body[data-filter] in CSS gesteuert
+    this.modeCb.addEventListener('change', () => {
+      const read = this.modeCb.checked;
+      read ? (document.body.dataset.mode = 'read') : delete document.body.dataset.mode;
+      store.setMeta({ readMode: read });
+    });
+
     this.querySelectorAll('.filter-btn').forEach((btn) =>
       btn.addEventListener('click', () => {
         const f = btn.dataset.filter;
@@ -137,7 +163,6 @@ class FlashCard extends HTMLElement {
     this.btns = [...this.querySelectorAll('.action-btn')];
     this.unknownBtn = this.querySelector('.btn-unknown');
 
-    // Gespeicherten Zustand laden
     const saved = store.getChapter().cards[this.cardKey];
     if (saved) {
       this.input.value = saved.text || '';
@@ -236,9 +261,10 @@ class FlashCard extends HTMLElement {
 customElements.define('flash-card', FlashCard);
 
 /* ==========================================================================
-   3. Globale Enter-Steuerung (von oben nach unten)
+   3. Globale Enter-Steuerung (im Quiz-Modus)
    ========================================================================== */
 document.addEventListener('keydown', (e) => {
+  if (document.body.dataset.mode === 'read') return;
   if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
   if (e.target.matches('textarea, button, input')) return;
 
