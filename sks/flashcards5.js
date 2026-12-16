@@ -24,6 +24,8 @@ class QuizStats extends HTMLElement {
           <span class="mode-option opt-read">Lese-Modus</span>
         </label>
 
+        <span class="offline-badge" id="offline-badge" title="Alle Kapitel und Bilder sind für die Offline-Nutzung gespeichert">✓ Offline</span>
+
         <label class="shuffle-toggle" title="Zufällige ungesehene Karte">
           <input type="checkbox" id="shuffle-cb">
           <span>Shuffle</span>
@@ -31,6 +33,7 @@ class QuizStats extends HTMLElement {
 
         <button type="button" class="reset-btn" id="reset-btn">↺ Fortschritt zurücksetzen</button>
       </div>
+
 
       <div class="stats-row">
         <div class="scores" role="group" aria-label="Karten filtern">
@@ -81,6 +84,9 @@ class QuizStats extends HTMLElement {
     });
 
     this.querySelector('#reset-btn').addEventListener('click', () => {
+      if (!confirm('Möchtest du den gespeicherten Fortschritt für dieses Kapitel wirklich zurücksetzen?')) {
+        return;
+      }
       const s = store.getChapter();
       s.cards = {};
       store.setChapter(s);
@@ -412,6 +418,28 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
+/* ==========================================================================
+   5. PWA Service Worker Registrierung & Offline-Status-Häkchen
+   ========================================================================== */
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  const showOfflineReady = () => {
+    document.getElementById('offline-badge')?.classList.add('ready');
+  };
+
+  navigator.serviceWorker.addEventListener('message', (event) => {
+    if (event.data?.type === 'CACHE_READY') showOfflineReady();
+  });
+
+  window.addEventListener('load', async () => {
+    try {
+      const reg = await navigator.serviceWorker.register('./sw.js');
+      // Wenn bereits ein aktiver Service Worker die Seite steuert, sofort anzeigen
+      if (navigator.serviceWorker.controller || reg.active) {
+        showOfflineReady();
+      }
+    } catch {
+      // Offline/Dateisystem ohne Webserver
+    }
+  });
 }
+

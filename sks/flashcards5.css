@@ -561,3 +561,22 @@ flash-card .action-btn:focus-visible { outline: 2px solid #4f46e5; outline-offse
 flash-card[status="false"]   .btn-false   { background-color: #ef4444; border-color: #ef4444; color: #ffffff; }
 flash-card[status="unknown"] .btn-unknown { background-color: #f59e0b; border-color: #f59e0b; color: #ffffff; }
 flash-card[status="correct"] .btn-correct { background-color: #10b981; border-color: #10b981; color: #ffffff; }
+
+/* Dezentes grünes Offline-Häkchen in der Top-Leiste */
+quiz-stats .offline-badge {
+  display: none;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #059669;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+quiz-stats .offline-badge.ready {
+  display: inline-flex;
+}
