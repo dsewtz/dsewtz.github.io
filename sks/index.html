@@ -1,13 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#4f46e5">
-  <title>Interactive Learning Cards</title>
+  <title>SKS Fragen</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="css/bootstrap.min.css">
   <link rel="stylesheet" href="flashcards5.css">
   <script src="flashcards5.js" defer></script>
 </head>
@@ -18,38 +19,48 @@
   </div>
 
   <header>
-    <h1>Interactive Learning Cards</h1>
-    <p>Write your answer, choose a self-assessment button, and check the official answer below</p>
+    <h1 class="app-title">
+      <svg class="title-icon" viewBox="0 0 512 512" aria-hidden="true">
+        <rect width="512" height="512" rx="112" fill="#4f46e5"/>
+        <path d="M266 96 L396 312 L266 312 Z" fill="#ffffff"/>
+        <path d="M246 132 L136 312 L246 312 Z" fill="#e0e7ff"/>
+        <path d="M108 332 L404 332 L366 376 L146 376 Z" fill="#ffffff"/>
+        <path d="M84 404 Q126 382 168 404 T252 404 T336 404 T428 404" fill="none" stroke="#93c5fd" stroke-width="20" stroke-linecap="round"/>
+        <path d="M112 440 Q150 420 188 440 T264 440 T340 440 T400 440" fill="none" stroke="#bfdbfe" stroke-width="16" stroke-linecap="round"/>
+      </svg>
+      <span>SKS Fragen Lernkarten</span>
+    </h1>
+    <p>Quelle: Fragenkatalog zum Sportküstenschifferschein (SKS) aus dem <a href="https://www.elwis.de/DE/Sportschifffahrt/Sportbootfuehrerscheine/Fragenkatalog-SKS/Fragenkatalog-SKS-node" alt="SKS-Fragen auf der ELWIS Seite">ELWIS</a>-Portal der WSV.</p>
 
-    <nav class="deck-navbar" role="tablist" aria-label="Chapter navigation and import">
+    <p>Antwort eingeben, selbst bewerten und die Musterlösung prüfen</p>
+
+    <nav class="deck-navbar" role="tablist" aria-label="Kapitelauswahl und Import">
       <button data-url="ELWIS%20-%20Navigation.htm" type="button" role="tab" aria-selected="false" class="chapter-tab">Navigation</button>
       <button data-url="ELWIS%20-%20Schifffahrtsrecht.htm" type="button" role="tab" aria-selected="false" class="chapter-tab">Schifffahrtsrecht</button>
       <button data-url="ELWIS%20-%20Seemannschaft%20I.htm" type="button" role="tab" aria-selected="false" class="chapter-tab">Seemannschaft I</button>
       <button data-url="ELWIS%20-%20Seemannschaft%20II.htm" type="button" role="tab" aria-selected="false" class="chapter-tab">Seemannschaft II</button>
       <button data-url="ELWIS%20-%20Wetterkunde.htm" type="button" role="tab" aria-selected="false" class="chapter-tab">Wetterkunde</button>
 
-      <button type="button" id="import-trigger" class="chapter-tab import-tab" title="Import local HTML file (with optional PNG images)">📂 Import HTML</button>
+      <button type="button" id="import-trigger" class="chapter-tab import-tab" title="Lokale HTML-Datei (optional mit PNG-Bildern) importieren">📂 Import HTML</button>
       <input type="file" id="html-importer" accept=".html,.htm,.png,.jpg,.jpeg,.gif,.svg" multiple hidden>
     </nav>
   </header>
 
-  <main class="deck" aria-label="Study Learning Cards">
-
+  <main class="deck" aria-label="Lernkarten">
     <flash-card number="1">
-      <card-question>How do Web Components project clean HTML tags into a layout?</card-question>
-      <card-answer>By using named <strong>&lt;slot&gt;</strong> elements inside a Shadow DOM template.</card-answer>
+      <card-question>Wie projizieren Web Components saubere HTML-Tags in ein Layout?</card-question>
+      <card-answer>Durch benannte <strong>&lt;slot&gt;</strong>-Elemente oder direkte Custom Elements mit CSS-Styling.</card-answer>
     </flash-card>
 
     <flash-card number="2">
-      <card-question>Why are the question numbers generated automatically?</card-question>
-      <card-answer>Because each <code>&lt;flash-card&gt;</code> extracts its <code>Nummer</code> or calculates its position in the deck.</card-answer>
+      <card-question>Warum werden die Fragenummern automatisch erzeugt?</card-question>
+      <card-answer>Weil jede <code>&lt;flash-card&gt;</code> ihre <code>Nummer</code> ausliest oder ihre Position im Deck ermittelt.</card-answer>
     </flash-card>
 
     <flash-card number="3">
-      <card-question>What happens when you import an HTML file?</card-question>
-      <card-answer>The parser extracts every <code>Nummer</code>, <code>&lt;strong&gt;</code> question, question image, and answer paragraph into new cards.</card-answer>
+      <card-question>Was passiert beim Import einer ELWIS-HTML-Datei?</card-question>
+      <card-answer>Der Parser extrahiert jede <code>Nummer</code>, die <code>&lt;strong&gt;</code>-Frage, Bilder und Antwort-Absätze.</card-answer>
     </flash-card>
-
   </main>
 
 </body>

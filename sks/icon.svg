@@ -1,10 +1,19 @@
 <svg xmlns="http://w3.org" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="110" fill="#4f46e5"/>
-  <rect x="96" y="128" width="320" height="256" rx="28" fill="#ffffff"/>
-  <circle cx="156" cy="196" r="16" fill="#10b981"/>
-  <rect x="192" y="184" width="168" height="24" rx="12" fill="#cbd5e1"/>
-  <circle cx="156" cy="256" r="16" fill="#f59e0b"/>
-  <rect x="192" y="244" width="140" height="24" rx="12" fill="#cbd5e1"/>
-  <circle cx="156" cy="316" r="16" fill="#ef4444"/>
-  <rect x="192" y="304" width="110" height="24" rx="12" fill="#cbd5e1"/>
+  <!-- Hintergrund -->
+  <rect width="512" height="512" rx="112" fill="#4f46e5"/>
+
+  <!-- Großsegel (rechts) -->
+  <path d="M266 96 L396 312 L266 312 Z" fill="#ffffff"/>
+
+  <!-- Vorsegel / Fock (links) -->
+  <path d="M246 132 L136 312 L246 312 Z" fill="#e0e7ff"/>
+
+  <!-- Bootsrumpf -->
+  <path d="M108 332 L404 332 L366 376 L146 376 Z" fill="#ffffff"/>
+
+  <!-- Stilisierte Wellen -->
+  <path d="M84 404 Q126 382 168 404 T252 404 T336 404 T428 404"
+        fill="none" stroke="#93c5fd" stroke-width="18" stroke-linecap="round"/>
+  <path d="M112 440 Q150 420 188 440 T264 440 T340 440 T400 440"
+        fill="none" stroke="#bfdbfe" stroke-width="14" stroke-linecap="round"/>
 </svg>

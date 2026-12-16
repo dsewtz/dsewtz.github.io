@@ -1,15 +1,15 @@
 {
-  "name": "ELWIS Lernkarten",
-  "short_name": "Lernkarten",
-  "description": "Interaktive Lernkarten für Navigation, Schifffahrtsrecht, Seemannschaft und Wetterkunde",
-  "start_url": "./index.html",
-  "scope": "./",
+  "name": "SKS Lernkarten Fragen aus ELWIS",
+  "short_name": "SKS Fragen",
+  "description": "Interaktive Lernkarten für den Sportküstenschifferschein (SKS) aus dem ELWIS Portal des BSH",
+  "start_url": "/sks/index.html",
+  "scope": "/sks/",
   "display": "standalone",
   "background_color": "#f3f4f6",
   "theme_color": "#4f46e5",
   "icons": [
     {
-      "src": "./icon.svg",
+      "src": "/sks/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

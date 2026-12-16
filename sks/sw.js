@@ -1,13 +1,13 @@
-const CACHE_NAME = 'elwis-lernkarten-v1';
+const CACHE_NAME = 'sks-fragen-elwis-v01';
 
 const CORE_ASSETS = [
-  './',
-  './index.html',
-  './flashcards5.css',
-  './flashcards5.js',
-  './manifest.json',
-  './icon.svg',
-  './css/bootstrap.min.css'
+  '/sks/',
+  '/sks/index.html',
+  '/sks/flashcards5.css',
+  '/sks/flashcards5.js',
+  '/sks/manifest.json',
+  '/sks/icon.svg',
+  '/sks/css/bootstrap.min.css'
 ];
 
 self.addEventListener('install', (event) => {
