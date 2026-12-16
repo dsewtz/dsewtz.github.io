@@ -7,7 +7,6 @@ const CORE_ASSETS = [
   '/sks/flashcards5.js',
   '/sks/manifest.json',
   '/sks/icon.svg',
-  '/sks/css/bootstrap.min.css'
 ];
 
 const CHAPTER_IMAGES = [
