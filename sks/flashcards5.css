@@ -480,26 +480,6 @@ flash-card .user-input:focus {
   background-color: #ffffff;
 }
 
-flash-card .speech-btn {
-  flex-shrink: 0;
-  width: 36px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid #888;
-  border-radius: 7px;
-  background-color: #f8fafc;
-  color: #888;
-  cursor: pointer;
-  transition: width 0.2s ease, background-color 0.15s ease, border-color 0.15s ease;
-}
-flash-card .speech-btn:hover {
-  background-color: #eef2ff;
-  border-color: #a78528;
-  color: #000;
-  background-color: #a78528;
-}
-
 flash-card .reveal-btn {
   flex-shrink: 0;
   width: 36px;
@@ -599,4 +579,129 @@ quiz-stats .offline-badge {
 
 quiz-stats .offline-badge.ready {
   display: inline-flex;
+}
+
+.mic-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.mic-btn:hover {
+  background: #f1f5f9;
+}
+
+.mic-btn:focus-visible {
+  outline: 2px solid #4f46e5;
+  outline-offset: 2px;
+}
+
+/* Unavailable state: grey icon + '?' badge */
+.mic-btn.is-unavailable {
+  background: #f1f5f9;
+  color: #94a3b8;
+  border-color: #cbd5e1;
+}
+
+.mic-qmark {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #64748b;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+}
+
+/* Active recording state: red circle with white stop rectangle */
+.mic-btn.is-recording {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.mic-btn.is-recording:hover {
+  background: #b91c1c;
+}
+
+/* Top notification flyout */
+.dictation-flyout {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translate(-50%, -140%);
+  z-index: 1200;
+  padding: 8px 18px;
+  border-radius: 9999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.dictation-flyout.is-visible {
+  transform: translate(-50%, 0);
+  opacity: 1;
+}
+
+/* Reason popup when unavailable */
+.dictation-dialog {
+  max-width: 360px;
+  width: calc(100% - 32px);
+  border: none;
+  border-radius: 12px;
+  padding: 0;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28);
+}
+
+.dictation-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.dictation-dialog-body {
+  padding: 18px 20px;
+}
+
+.dictation-dialog-body h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+  color: #0f172a;
+}
+
+.dictation-dialog-body p {
+  margin: 0 0 16px;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: #334155;
+}
+
+.dictation-dialog-close {
+  display: block;
+  margin-left: auto;
+  padding: 6px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #4f46e5;
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
 }

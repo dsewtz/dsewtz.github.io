@@ -2,17 +2,260 @@ const META_KEY = `flashcards5_meta_${location.pathname}`;
 const CHAPTER_PREFIX = `flashcards5_chapter_${location.pathname}_`;
 
 const store = {
-  getMeta: () => JSON.parse(localStorage.getItem(META_KEY) || '{"activeChapter":"default","readMode":false}'),
+  getMeta: () => JSON.parse(localStorage.getItem(META_KEY) || '{"activeChapter":"Navigation.htm","readMode":false}'),
   setMeta: (m) => localStorage.setItem(META_KEY, JSON.stringify({ ...store.getMeta(), ...m })),
-  getChapterId: () => store.getMeta().activeChapter || 'default',
+  getChapterId: () => store.getMeta().activeChapter || 'Navigation.htm',
   getChapter: (id = store.getChapterId()) =>
-    JSON.parse(localStorage.getItem(CHAPTER_PREFIX + id) || '{"deck":null,"cards":{},"shuffle":false}'),
+    JSON.parse(localStorage.getItem(CHAPTER_PREFIX + id) || '{"cards":{},"shuffle":false}'),
   setChapter: (data, id = store.getChapterId()) =>
     localStorage.setItem(CHAPTER_PREFIX + id, JSON.stringify(data))
 };
 
 /* ==========================================================================
-   1. Zweizeilige Top-Bar: Zeile 1 (Modus, Shuffle, Reset) & Zeile 2 (Stats)
+   0. Cross-Browser Speech Recognition Manager (WebKit, Firefox, Android)
+   ========================================================================== */
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+const MIC_ICON_SVG = `
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+    <line x1="12" y1="19" x2="12" y2="22"></line>
+  </svg>`;
+
+const STOP_ICON_SVG = `
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <rect x="5" y="5" width="14" height="14" rx="2.5"></rect>
+  </svg>`;
+
+const speechManager = {
+  activeCard: null,
+  recognition: null,
+  keepRunning: false,
+  baseText: '',
+  committedText: '',
+  unavailableReason: '',
+
+  init() {
+    this.detectAvailability();
+    document.addEventListener('speech-availability-change', () => this.syncAllButtons());
+  },
+
+  async detectAvailability() {
+    if (!window.isSecureContext) {
+      this.setUnavailable('Spracherkennung erfordert eine sichere Verbindung (HTTPS oder localhost).');
+      return;
+    }
+    if (!SpeechRec) {
+      this.setUnavailable('Dieser Browser unterstützt die Web Speech API nicht (z. B. Firefox für Android).');
+      return;
+    }
+    if (navigator.mediaDevices?.enumerateDevices) {
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const hasAudioInput = devices.some((d) => d.kind === 'audioinput');
+        if (devices.length > 0 && !hasAudioInput) {
+          this.setUnavailable('Es wurde kein Mikrofon an diesem Gerät erkannt.');
+          return;
+        }
+      } catch {}
+    }
+    if (navigator.permissions?.query) {
+      try {
+        const perm = await navigator.permissions.query({ name: 'microphone' });
+        if (perm.state === 'denied') {
+          this.setUnavailable('Der Mikrofonzugriff wurde im Browser blockiert. Bitte in den Website-Einstellungen erlauben.');
+        }
+        perm.onchange = () => {
+          if (perm.state === 'denied') {
+            this.setUnavailable('Der Mikrofonzugriff wurde im Browser blockiert. Bitte in den Website-Einstellungen erlauben.');
+          } else {
+            this.setUnavailable('');
+          }
+        };
+      } catch {}
+    }
+  },
+
+  setUnavailable(reason) {
+    this.unavailableReason = reason;
+    document.dispatchEvent(new CustomEvent('speech-availability-change'));
+  },
+
+  syncAllButtons() {
+    document.querySelectorAll('flash-card').forEach((card) => card.syncMicButton?.());
+  },
+
+  getBanner() {
+    let el = document.getElementById('dictation-flyout');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'dictation-flyout';
+      el.className = 'dictation-flyout';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      el.textContent = 'Bereit zum Diktat...';
+      document.body.appendChild(el);
+    }
+    return el;
+  },
+
+  showBanner(show) {
+    this.getBanner().classList.toggle('is-visible', show);
+  },
+
+  showPopup(message) {
+    let dialog = document.getElementById('dictation-info-dialog');
+    if (!dialog) {
+      dialog = document.createElement('dialog');
+      dialog.id = 'dictation-info-dialog';
+      dialog.className = 'dictation-dialog';
+      dialog.innerHTML = `
+        <div class="dictation-dialog-body">
+          <h3>Diktat nicht verfügbar</h3>
+          <p id="dictation-dialog-text"></p>
+          <button type="button" class="dictation-dialog-close">OK</button>
+        </div>`;
+      dialog.querySelector('.dictation-dialog-close').addEventListener('click', () => dialog.close());
+      dialog.addEventListener('click', (e) => {
+        if (e.target === dialog) dialog.close();
+      });
+      document.body.appendChild(dialog);
+    }
+    dialog.querySelector('#dictation-dialog-text').textContent = message;
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else alert(message);
+  },
+
+  async ensureLocalModel(lang = 'de-DE') {
+    if (typeof SpeechRec?.available !== 'function') return true;
+    try {
+      const status = await SpeechRec.available({ langs: [lang], processLocally: true });
+      if (status === 'available' || status === 'unavailable') return true;
+      if (typeof SpeechRec.install === 'function') {
+        return await SpeechRec.install({ langs: [lang], processLocally: true, quality: 'dictation' });
+      }
+    } catch {}
+    return true;
+  },
+
+  async toggle(card) {
+    if (this.activeCard === card && this.keepRunning) {
+      this.stop();
+      return;
+    }
+    if (this.unavailableReason) {
+      this.showPopup(this.unavailableReason);
+      return;
+    }
+    if (this.activeCard) {
+      this.stop();
+    }
+
+    const ready = await this.ensureLocalModel('de-DE');
+    if (!ready) {
+      const msg = 'Das lokale Sprachpaket für Deutsch (de-DE) konnte nicht installiert werden.';
+      this.setUnavailable(msg);
+      this.showPopup(msg);
+      return;
+    }
+
+    this.activeCard = card;
+    this.keepRunning = true;
+    this.baseText = card.input.value ? `${card.input.value.trimEnd()} ` : '';
+    this.committedText = '';
+    card.syncMicButton();
+    this.showBanner(true);
+    this.startSession();
+  },
+
+  startSession() {
+    if (!this.keepRunning || !this.activeCard) return;
+
+    const rec = new SpeechRec();
+    rec.lang = 'de-DE';
+    rec.interimResults = true;
+    // Keep false on mobile and auto-restart in onend so Android never duplicates phrases
+    rec.continuous = !/Android|iPhone|iPad/i.test(navigator.userAgent);
+    this.recognition = rec;
+
+    let sessionFinal = '';
+
+    rec.onresult = (event) => {
+      if (!this.activeCard) return;
+      let finals = '';
+      let interim = '';
+      for (let i = 0; i < event.results.length; i++) {
+        const res = event.results[i];
+        const transcript = res[0]?.transcript || '';
+        if (res.isFinal) finals += transcript;
+        else interim += transcript;
+      }
+      sessionFinal = finals;
+      this.activeCard.input.value = `${this.baseText}${this.committedText}${finals}${interim}`.trimStart();
+      this.activeCard.input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+
+    rec.onerror = (event) => {
+      const errorMap = {
+        'not-allowed': 'Keine Berechtigung für das Mikrofon. Bitte Mikrofonzugriff im Browser freigeben.',
+        'service-not-allowed': 'Der Spracherkennungsdienst wurde vom Browser oder System blockiert.',
+        'audio-capture': 'Kein Mikrofon gefunden oder das Mikrofon wird bereits verwendet.',
+        'language-not-supported': 'Die Sprache Deutsch (de-DE) wird auf diesem Gerät nicht unterstützt.',
+        network: 'Netzwerkfehler bei der Spracherkennung. Bitte Internetverbindung prüfen.'
+      };
+      if (errorMap[event.error]) {
+        const msg = errorMap[event.error];
+        if (event.error !== 'network') this.setUnavailable(msg);
+        this.stop();
+        this.showPopup(msg);
+      }
+    };
+
+    rec.onend = () => {
+      if (this.keepRunning && this.activeCard) {
+        if (sessionFinal) {
+          this.committedText += `${sessionFinal.trim()} `;
+        }
+        try {
+          this.startSession();
+          return;
+        } catch {}
+      }
+      this.cleanup();
+    };
+
+    try {
+      rec.start();
+    } catch {
+      const msg = 'Die Spracherkennung konnte nicht gestartet werden.';
+      this.stop();
+      this.showPopup(msg);
+    }
+  },
+
+  stop() {
+    this.keepRunning = false;
+    try {
+      this.recognition?.stop();
+    } catch {}
+    this.cleanup();
+  },
+
+  cleanup() {
+    const prev = this.activeCard;
+    this.activeCard = null;
+    this.recognition = null;
+    this.keepRunning = false;
+    this.showBanner(false);
+    prev?.syncMicButton();
+  }
+};
+
+speechManager.init();
+
+/* ==========================================================================
+   1. Top-Bar: Controls (Mode, Offline-Badge, Shuffle, Reset) & Stats
    ========================================================================== */
 class QuizStats extends HTMLElement {
   connectedCallback() {
@@ -24,7 +267,7 @@ class QuizStats extends HTMLElement {
           <span class="mode-option opt-read">Lese-Modus</span>
         </label>
 
-        <span class="offline-badge" id="offline-badge" title="Alle Kapitel und Bilder sind für die Offline-Nutzung gespeichert">✓ Offline</span>
+        <span class="offline-badge" id="offline-badge" title="Alle Kapitel und Bilder sind offline verfügbar">✓ Offline</span>
 
         <label class="shuffle-toggle" title="Zufällige ungesehene Karte">
           <input type="checkbox" id="shuffle-cb">
@@ -33,7 +276,6 @@ class QuizStats extends HTMLElement {
 
         <button type="button" class="reset-btn" id="reset-btn">↺ Fortschritt zurücksetzen</button>
       </div>
-
 
       <div class="stats-row">
         <div class="scores" role="group" aria-label="Karten filtern">
@@ -53,11 +295,9 @@ class QuizStats extends HTMLElement {
     this.modeCb = this.querySelector('#mode-cb');
     this.shuffleCb = this.querySelector('#shuffle-cb');
 
-    // Gespeicherten Modus & Shuffle-Zustand wiederherstellen
     const isRead = Boolean(store.getMeta().readMode);
     this.modeCb.checked = isRead;
     if (isRead) document.body.dataset.mode = 'read';
-
     this.shuffleCb.checked = Boolean(store.getChapter().shuffle);
 
     this.modeCb.addEventListener('change', () => {
@@ -84,9 +324,7 @@ class QuizStats extends HTMLElement {
     });
 
     this.querySelector('#reset-btn').addEventListener('click', () => {
-      if (!confirm('Möchtest du den gespeicherten Fortschritt für dieses Kapitel wirklich zurücksetzen?')) {
-        return;
-      }
+      if (!confirm('Möchtest du den gespeicherten Fortschritt für dieses Kapitel wirklich zurücksetzen?')) return;
       const s = store.getChapter();
       s.cards = {};
       store.setChapter(s);
@@ -128,7 +366,7 @@ class QuizStats extends HTMLElement {
 customElements.define('quiz-stats', QuizStats);
 
 /* ==========================================================================
-   2. Lernkarte (<flash-card>)
+   2. Flash Card (<flash-card>)
    ========================================================================== */
 class FlashCard extends HTMLElement {
   connectedCallback() {
@@ -141,29 +379,15 @@ class FlashCard extends HTMLElement {
     const rawNum = this.getAttribute('number') || String(allCards.indexOf(this) + 1);
     this.cardKey = this.getAttribute('id') || `card-${rawNum}`;
 
-    const recognition = new SpeechRecognition();
-    recognition.lang = "de-DE";
-    recognition.interimResults = true;
-    recognition.continuous = false;
-
     this.innerHTML = `
       <div class="question-row">
         <span class="question-number">${rawNum.padStart(2, '0')})</span>
       </div>
       <div class="input-row">
         <textarea class="user-input" rows="1" placeholder="Deine Antwort... (Enter wenn leer oder Strg+Enter zum Aufdecken)" aria-label="Deine Antwort"></textarea>
-        
+        <button type="button" class="mic-btn" title="Antwort diktieren" aria-label="Antwort diktieren" aria-pressed="false">${MIC_ICON_SVG}</button>
         <button type="button" class="reveal-btn" title="Antwort aufdecken" aria-label="Antwort aufdecken">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 10 4 15 9 20"></polyline><path d="M20 4v7a4 4 0 0 1-4 4H4"></path></svg>
-        </button>
-
-        <button type="button" class="speech-btn" title="Antwort einsprechen" aria-label="Antwort einsprechen">
-          <svg width="16" height="16" viewBox="0 0 490.9 490.9" fill="none" stroke="currentColor" stroke-width="20.2" stroke-linecap="round" stroke-linejoin="round">
-          <g>
-		      <path d="M245.5,322.9c53,0,96.2-43.2,96.2-96.2V96.2c0-53-43.2-96.2-96.2-96.2s-96.2,43.2-96.2,96.2v130.5    C149.3,279.8,192.5,322.9,245.5,322.9z M173.8,96.2c0-39.5,32.2-71.7,71.7-71.7s71.7,32.2,71.7,71.7v130.5    c0,39.5-32.2,71.7-71.7,71.7s-71.7-32.2-71.7-71.7V96.2z"/>
-		      <path d="M94.4,214.5c-6.8,0-12.3,5.5-12.3,12.3c0,85.9,66.7,156.6,151.1,162.8v76.7h-63.9c-6.8,0-12.3,5.5-12.3,12.3    s5.5,12.3,12.3,12.3h152.3c6.8,0,12.3-5.5,12.3-12.3s-5.5-12.3-12.3-12.3h-63.9v-76.7c84.4-6.3,151.1-76.9,151.1-162.8    c0-6.8-5.5-12.3-12.3-12.3s-12.3,5.5-12.3,12.3c0,76.6-62.3,138.9-138.9,138.9s-138.9-62.3-138.9-138.9    C106.6,220,101.2,214.5,94.4,214.5z"/>
-	        </g>
-          </svg>
         </button>
       </div>
       <div class="reveal-wrapper">
@@ -181,9 +405,9 @@ class FlashCard extends HTMLElement {
     if (aEl) this.querySelector('.answer-box').appendChild(aEl);
 
     this.input = this.querySelector('.user-input');
+    this.micBtn = this.querySelector('.mic-btn');
     this.btns = [...this.querySelectorAll('.action-btn')];
     this.unknownBtn = this.querySelector('.btn-unknown');
-    this.speech = this.querySelector('.speech-btn');
 
     const saved = store.getChapter().cards[this.cardKey];
     if (saved) {
@@ -191,6 +415,9 @@ class FlashCard extends HTMLElement {
       if (saved.status) this.setAttribute('status', saved.status);
       if (saved.status || saved.open) this.setAttribute('open', '');
     }
+
+    this.syncMicButton();
+    this.micBtn.addEventListener('click', () => speechManager.toggle(this));
 
     this.input.addEventListener('input', () => this.save());
     this.input.addEventListener('keydown', (e) => {
@@ -201,18 +428,6 @@ class FlashCard extends HTMLElement {
     });
 
     this.querySelector('.reveal-btn').addEventListener('click', () => this.reveal());
-
-    this.speech.addEventListener('click', () => {      
-        recognition.start();
-        console.log("Speech recognition started.");
-    });    	
-    //recognition.stop();
-    recognition.addEventListener('result', (event) => {
-      //recognition.stop();
-      console.log("Speech recognition ended and transcripted.");
-      const transcript = event.results[0][0].transcript;
-      this.input.value = transcript;
-    });
 
     this.btns.forEach((btn, i) => {
       btn.addEventListener('click', () => {
@@ -234,6 +449,30 @@ class FlashCard extends HTMLElement {
     });
   }
 
+  syncMicButton() {
+    if (!this.micBtn) return;
+    const isRecording = speechManager.activeCard === this && speechManager.keepRunning;
+    const isUnavailable = Boolean(speechManager.unavailableReason);
+
+    this.micBtn.classList.toggle('is-recording', isRecording);
+    this.micBtn.classList.toggle('is-unavailable', !isRecording && isUnavailable);
+    this.micBtn.setAttribute('aria-pressed', String(isRecording));
+
+    if (isRecording) {
+      this.micBtn.innerHTML = STOP_ICON_SVG;
+      this.micBtn.title = 'Diktat stoppen';
+      this.micBtn.setAttribute('aria-label', 'Diktat stoppen');
+    } else if (isUnavailable) {
+      this.micBtn.innerHTML = `${MIC_ICON_SVG}<span class="mic-qmark" aria-hidden="true">?</span>`;
+      this.micBtn.title = 'Diktat nicht verfügbar – klicken für Details';
+      this.micBtn.setAttribute('aria-label', 'Diktat nicht verfügbar – klicken für Details');
+    } else {
+      this.micBtn.innerHTML = MIC_ICON_SVG;
+      this.micBtn.title = 'Antwort diktieren';
+      this.micBtn.setAttribute('aria-label', 'Antwort diktieren');
+    }
+  }
+
   save() {
     const s = store.getChapter();
     s.cards[this.cardKey] = {
@@ -245,6 +484,7 @@ class FlashCard extends HTMLElement {
   }
 
   reveal() {
+    if (speechManager.activeCard === this) speechManager.stop();
     this.setAttribute('open', '');
     this.save();
     this.unknownBtn?.focus({ preventScroll: true });
@@ -268,6 +508,7 @@ class FlashCard extends HTMLElement {
   }
 
   reset() {
+    if (speechManager.activeCard === this) speechManager.stop();
     this.input.value = '';
     this.removeAttribute('status');
     this.removeAttribute('open');
@@ -295,7 +536,7 @@ class FlashCard extends HTMLElement {
 customElements.define('flash-card', FlashCard);
 
 /* ==========================================================================
-   3. Globale Enter-Steuerung (im Quiz-Modus)
+   3. Global Enter Key Progression (Quiz Mode)
    ========================================================================== */
 document.addEventListener('keydown', (e) => {
   if (document.body.dataset.mode === 'read') return;
@@ -323,9 +564,20 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* ==========================================================================
-   4. ELWIS HTML-Parser & Kapitel-Verwaltung
+   4. Chapter Loader (from chapters.json)
    ========================================================================== */
+let chaptersCache = null;
+
+async function loadChaptersData() {
+  if (chaptersCache) return chaptersCache;
+  const res = await fetch('./chapters.json');
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  chaptersCache = await res.json();
+  return chaptersCache;
+}
+
 function renderCards(cards) {
+  speechManager.stop();
   const deck = document.querySelector('.deck');
   if (!deck) return;
   deck.innerHTML = '';
@@ -338,127 +590,33 @@ function renderCards(cards) {
   document.dispatchEvent(new CustomEvent('chapter-changed'));
 }
 
-function parseElwisHtml(rawHtml, baseUrl = null, imgMap = null) {
-  const doc = new DOMParser().parseFromString(rawHtml, 'text/html');
-
-  doc.body.querySelectorAll('img[src]').forEach((img) => {
-    const src = img.getAttribute('src');
-    if (!src || src.startsWith('data:') || src.startsWith('http')) return;
-    const fileName = decodeURIComponent(src).split('/').pop().toLowerCase();
-    if (imgMap?.has(fileName)) img.setAttribute('src', imgMap.get(fileName));
-    else if (baseUrl) img.setAttribute('src', new URL(src, new URL(baseUrl, location.href)).href);
-  });
-
-  const firstMarker = doc.querySelector('p.line') || doc.querySelector('p');
-  const nodes = Array.from((firstMarker ? firstMarker.parentElement : doc.body).children);
-  const cards = [];
-  let cur = null;
-
-  const flush = () => {
-    if (cur?.question) cards.push({ number: cur.number, question: cur.question, answer: cur.ans.join('') });
-    cur = null;
-  };
-
-  for (const el of nodes) {
-    if (el.matches('p.line')) { flush(); continue; }
-
-    const numMatch = el.tagName === 'P' && el.textContent.trim().match(/^Nummer\s+(\d+)\s*:?$/i);
-    if (numMatch) { flush(); cur = { number: numMatch[1], question: '', ans: [] }; continue; }
-
-    if (!cur) continue;
-    const hasImg = el.tagName === 'IMG' || Boolean(el.querySelector('img'));
-    const text = el.textContent.trim();
-
-    if (!cur.question) {
-      if (!text && !hasImg) continue;
-      cur.question = (el.querySelector('strong') || el).innerHTML.trim();
-    } else if (!cur.ans.length && hasImg && !text) {
-      cur.question += el.outerHTML;
-    } else if (text || hasImg || el.querySelector('svg, table, ul, ol')) {
-      cur.ans.push(el.outerHTML);
-    }
-  }
-  flush();
-  return cards;
-}
-
-async function switchChapter(url) {
-  store.setMeta({ activeChapter: url });
-  document.querySelectorAll('.chapter-tab').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.url === url)));
-
-  const state = store.getChapter(url);
-  if (state.deck?.length) return renderCards(state.deck);
+async function switchChapter(chapterKey) {
+  store.setMeta({ activeChapter: chapterKey });
+  document.querySelectorAll('.chapter-tab').forEach((t) =>
+    t.setAttribute('aria-selected', String(t.dataset.chapter === chapterKey))
+  );
 
   try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(res.status);
-    const cards = parseElwisHtml(await res.text(), url);
-    if (cards.length) {
-      state.deck = cards;
-      store.setChapter(state, url);
-      renderCards(cards);
-    }
+    const data = await loadChaptersData();
+    const chapter = data[chapterKey] || Object.values(data)[0];
+    if (chapter?.cards?.length) renderCards(chapter.cards);
   } catch {
-    alert(`Konnte "${decodeURIComponent(url)}" nicht laden. Bitte per Webserver / GitHub Pages ausführen oder "Import HTML" nutzen.`);
+    alert('Konnte "chapters.json" nicht laden. Bitte per Webserver / GitHub Pages ausführen.');
   }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  const active = store.getChapterId();
-  document.querySelectorAll('.chapter-tab').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.url === active)));
-  const savedDeck = store.getChapter(active).deck;
-  if (savedDeck?.length) renderCards(savedDeck);
-
-  document.querySelectorAll('.chapter-tab[data-url]').forEach((tab) =>
-    tab.addEventListener('click', () => switchChapter(tab.dataset.url))
+  document.querySelectorAll('.chapter-tab[data-chapter]').forEach((tab) =>
+    tab.addEventListener('click', () => switchChapter(tab.dataset.chapter))
   );
-
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognition) {
-      console.log("Speech recognition is not supported in this browser.");
-      return;
-  }
-
-  const importer = document.getElementById('html-importer');
-  document.getElementById('import-trigger')?.addEventListener('click', () => importer.click());
-
-  importer?.addEventListener('change', async (e) => {
-    const files = [...e.target.files];
-    const htmlFile = files.find((f) => /\.html?$/i.test(f.name));
-    if (!htmlFile) return;
-
-    const imgMap = new Map();
-    await Promise.all(
-      files.filter((f) => f.type.startsWith('image/')).map(
-        (img) => new Promise((res) => {
-          const r = new FileReader();
-          r.onload = () => { imgMap.set(img.name.toLowerCase(), r.result); res(); };
-          r.readAsDataURL(img);
-        })
-      )
-    );
-
-    const cards = parseElwisHtml(await htmlFile.text(), null, imgMap);
-    if (cards.length) {
-      const id = `import:${htmlFile.name}`;
-      store.setMeta({ activeChapter: id });
-      document.querySelectorAll('.chapter-tab').forEach((t) => t.setAttribute('aria-selected', 'false'));
-      const s = store.getChapter(id);
-      s.deck = cards;
-      store.setChapter(s, id);
-      renderCards(cards);
-    }
-    importer.value = '';
-  });
+  switchChapter(store.getChapterId());
 });
 
 /* ==========================================================================
-   5. PWA Service Worker Registrierung & Offline-Status-Häkchen
+   5. PWA Service Worker & Offline Badge
    ========================================================================== */
 if ('serviceWorker' in navigator) {
-  const showOfflineReady = () => {
-    document.getElementById('offline-badge')?.classList.add('ready');
-  };
+  const showOfflineReady = () => document.getElementById('offline-badge')?.classList.add('ready');
 
   navigator.serviceWorker.addEventListener('message', (event) => {
     if (event.data?.type === 'CACHE_READY') showOfflineReady();
@@ -467,13 +625,7 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
       const reg = await navigator.serviceWorker.register('./sw.js');
-      // Wenn bereits ein aktiver Service Worker die Seite steuert, sofort anzeigen
-      if (navigator.serviceWorker.controller || reg.active) {
-        showOfflineReady();
-      }
-    } catch {
-      // Offline/Dateisystem ohne Webserver
-    }
+      if (navigator.serviceWorker.controller || reg.active) showOfflineReady();
+    } catch {}
   });
 }
-

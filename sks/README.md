@@ -6,7 +6,7 @@ https://www.elwis.de/DE/Sportschifffahrt/Sportbootfuehrerscheine/Fragenkatalog-S
 ## "Vibecoded"
 
 Ich habe das vibe-gecoded mit Google.
-Idee war: Schlechtes HTML-Format aus elwis direkt imp
+Idee war: Schlechtes HTML-Format aus elwis direkt im
 Original-Format importieren und in "Anki"-/Lernkarten übersetzen/parsen/transformieren.
 
 ## Contribute
