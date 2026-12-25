@@ -141,14 +141,29 @@ class FlashCard extends HTMLElement {
     const rawNum = this.getAttribute('number') || String(allCards.indexOf(this) + 1);
     this.cardKey = this.getAttribute('id') || `card-${rawNum}`;
 
+    const recognition = new SpeechRecognition();
+    recognition.lang = "de-DE";
+    recognition.interimResults = true;
+    recognition.continuous = false;
+
     this.innerHTML = `
       <div class="question-row">
         <span class="question-number">${rawNum.padStart(2, '0')})</span>
       </div>
       <div class="input-row">
         <textarea class="user-input" rows="1" placeholder="Deine Antwort... (Enter wenn leer oder Strg+Enter zum Aufdecken)" aria-label="Deine Antwort"></textarea>
+        
         <button type="button" class="reveal-btn" title="Antwort aufdecken" aria-label="Antwort aufdecken">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 10 4 15 9 20"></polyline><path d="M20 4v7a4 4 0 0 1-4 4H4"></path></svg>
+        </button>
+
+        <button type="button" class="speech-btn" title="Antwort einsprechen" aria-label="Antwort einsprechen">
+          <svg width="16" height="16" viewBox="0 0 490.9 490.9" fill="none" stroke="currentColor" stroke-width="20.2" stroke-linecap="round" stroke-linejoin="round">
+          <g>
+		      <path d="M245.5,322.9c53,0,96.2-43.2,96.2-96.2V96.2c0-53-43.2-96.2-96.2-96.2s-96.2,43.2-96.2,96.2v130.5    C149.3,279.8,192.5,322.9,245.5,322.9z M173.8,96.2c0-39.5,32.2-71.7,71.7-71.7s71.7,32.2,71.7,71.7v130.5    c0,39.5-32.2,71.7-71.7,71.7s-71.7-32.2-71.7-71.7V96.2z"/>
+		      <path d="M94.4,214.5c-6.8,0-12.3,5.5-12.3,12.3c0,85.9,66.7,156.6,151.1,162.8v76.7h-63.9c-6.8,0-12.3,5.5-12.3,12.3    s5.5,12.3,12.3,12.3h152.3c6.8,0,12.3-5.5,12.3-12.3s-5.5-12.3-12.3-12.3h-63.9v-76.7c84.4-6.3,151.1-76.9,151.1-162.8    c0-6.8-5.5-12.3-12.3-12.3s-12.3,5.5-12.3,12.3c0,76.6-62.3,138.9-138.9,138.9s-138.9-62.3-138.9-138.9    C106.6,220,101.2,214.5,94.4,214.5z"/>
+	        </g>
+          </svg>
         </button>
       </div>
       <div class="reveal-wrapper">
@@ -168,6 +183,7 @@ class FlashCard extends HTMLElement {
     this.input = this.querySelector('.user-input');
     this.btns = [...this.querySelectorAll('.action-btn')];
     this.unknownBtn = this.querySelector('.btn-unknown');
+    this.speech = this.querySelector('.speech-btn');
 
     const saved = store.getChapter().cards[this.cardKey];
     if (saved) {
@@ -185,6 +201,18 @@ class FlashCard extends HTMLElement {
     });
 
     this.querySelector('.reveal-btn').addEventListener('click', () => this.reveal());
+
+    this.speech.addEventListener('click', () => {      
+        recognition.start();
+        console.log("Speech recognition started.");
+    });    	
+    //recognition.stop();
+    recognition.addEventListener('result', (event) => {
+      //recognition.stop();
+      console.log("Speech recognition ended and transcripted.");
+      const transcript = event.results[0][0].transcript;
+      this.input.value = transcript;
+    });
 
     this.btns.forEach((btn, i) => {
       btn.addEventListener('click', () => {
@@ -384,6 +412,12 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.chapter-tab[data-url]').forEach((tab) =>
     tab.addEventListener('click', () => switchChapter(tab.dataset.url))
   );
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+      console.log("Speech recognition is not supported in this browser.");
+      return;
+  }
 
   const importer = document.getElementById('html-importer');
   document.getElementById('import-trigger')?.addEventListener('click', () => importer.click());

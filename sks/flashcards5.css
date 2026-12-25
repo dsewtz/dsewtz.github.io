@@ -480,6 +480,26 @@ flash-card .user-input:focus {
   background-color: #ffffff;
 }
 
+flash-card .speech-btn {
+  flex-shrink: 0;
+  width: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #888;
+  border-radius: 7px;
+  background-color: #f8fafc;
+  color: #888;
+  cursor: pointer;
+  transition: width 0.2s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+flash-card .speech-btn:hover {
+  background-color: #eef2ff;
+  border-color: #a78528;
+  color: #000;
+  background-color: #a78528;
+}
+
 flash-card .reveal-btn {
   flex-shrink: 0;
   width: 36px;
