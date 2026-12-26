@@ -274,7 +274,8 @@ class QuizStats extends HTMLElement {
           <span>Shuffle</span>
         </label>
 
-        <button type="button" class="reset-btn" id="reset-btn">↺ Fortschritt zurücksetzen</button>
+        <button type="button" class="reset-btn" id="reset-btn">↺ Reset</button>
+        <button type="button" class="reset-btn clear-btn" id="clear-inputs-btn" title="Eingabefelder leeren (Speicher bleibt erhalten)">Clear</button>
       </div>
 
       <div class="stats-row">
@@ -294,6 +295,14 @@ class QuizStats extends HTMLElement {
 
     this.modeCb = this.querySelector('#mode-cb');
     this.shuffleCb = this.querySelector('#shuffle-cb');
+
+     this.querySelector('#clear-inputs-btn').addEventListener('click', () => {
+      document.querySelectorAll('flash-card').forEach((c) => {
+        if (!c.input) return;
+        c.input.value = '';
+        c.autoResize();
+      });
+    });
 
     const isRead = Boolean(store.getMeta().readMode);
     this.modeCb.checked = isRead;
@@ -369,6 +378,36 @@ customElements.define('quiz-stats', QuizStats);
    2. Flash Card (<flash-card>)
    ========================================================================== */
 class FlashCard extends HTMLElement {
+  autoResize() {
+    if (!this.input) return;
+
+    const prevHeight = this.input.getBoundingClientRect().height;
+    const prevTransition = this.input.style.transition;
+
+    this.input.style.transition = 'none';
+    this.input.style.height = 'auto';
+    const contentHeight = this.input.scrollHeight;
+
+    const isDictating = speechManager.activeCard === this && speechManager.keepRunning;
+    const isFocused = document.activeElement === this.input || isDictating;
+
+    let targetHeight = contentHeight;
+    if (isFocused) {
+      const styles = getComputedStyle(this.input);
+      const lineHeight = parseFloat(styles.lineHeight) || 22;
+      const paddingY = (parseFloat(styles.paddingTop) || 0) + (parseFloat(styles.paddingBottom) || 0);
+      targetHeight = Math.max(contentHeight, lineHeight * 6 + paddingY);
+    }
+
+    if (prevHeight > 0 && Math.abs(prevHeight - targetHeight) > 1) {
+      this.input.style.height = `${prevHeight}px`;
+      void this.input.offsetHeight;
+    }
+
+    this.input.style.transition = prevTransition;
+    this.input.style.height = `${targetHeight}px`;
+  }
+
   connectedCallback() {
     if (this.dataset.init) return;
     this.dataset.init = '1';
@@ -380,12 +419,12 @@ class FlashCard extends HTMLElement {
     this.cardKey = this.getAttribute('id') || `card-${rawNum}`;
 
     this.innerHTML = `
+      <button type="button" class="mic-btn" title="Antwort diktieren" aria-label="Antwort diktieren" aria-pressed="false">${MIC_ICON_SVG}</button>
       <div class="question-row">
         <span class="question-number">${rawNum.padStart(2, '0')})</span>
       </div>
       <div class="input-row">
-        <textarea class="user-input" rows="1" placeholder="Deine Antwort... (Enter wenn leer oder Strg+Enter zum Aufdecken)" aria-label="Deine Antwort"></textarea>
-        <button type="button" class="mic-btn" title="Antwort diktieren" aria-label="Antwort diktieren" aria-pressed="false">${MIC_ICON_SVG}</button>
+        <textarea class="user-input" rows="1" placeholder="Deine Antwort... (Enter wenn leer oder Strg+Enter zum Aufdecken)" aria-label="Deine Antwort"></textarea>        
         <button type="button" class="reveal-btn" title="Antwort aufdecken" aria-label="Antwort aufdecken">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 10 4 15 9 20"></polyline><path d="M20 4v7a4 4 0 0 1-4 4H4"></path></svg>
         </button>
@@ -419,7 +458,12 @@ class FlashCard extends HTMLElement {
     this.syncMicButton();
     this.micBtn.addEventListener('click', () => speechManager.toggle(this));
 
-    this.input.addEventListener('input', () => this.save());
+    this.input.addEventListener('focus', () => this.autoResize());
+    this.input.addEventListener('blur', () => this.autoResize());
+    this.input.addEventListener('input', () => {
+      this.autoResize();
+      this.save();
+    });
     this.input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey && (!this.input.value.trim() || e.ctrlKey || e.metaKey)) {
         e.preventDefault();
@@ -457,6 +501,10 @@ class FlashCard extends HTMLElement {
     this.micBtn.classList.toggle('is-recording', isRecording);
     this.micBtn.classList.toggle('is-unavailable', !isRecording && isUnavailable);
     this.micBtn.setAttribute('aria-pressed', String(isRecording));
+
+    if (this.input) {
+      this.autoResize();
+    }
 
     if (isRecording) {
       this.micBtn.innerHTML = STOP_ICON_SVG;

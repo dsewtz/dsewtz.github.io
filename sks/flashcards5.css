@@ -465,7 +465,25 @@ flash-card .user-input {
   transition: height 0.2s ease, min-height 0.2s ease, padding 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
 }
 
-flash-card .user-input:focus,
+.user-input {
+  resize: none;
+  overflow-y: hidden;
+  min-height: 36px;
+  line-height: 1.45;
+  box-sizing: border-box;
+  transition: height 0.2s ease;
+}
+
+.user-input:focus {
+  overflow-y: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .user-input {
+    transition: none;
+  }
+}
+
 flash-card .user-input:not(:placeholder-shown) {
   height: 56px;
   min-height: 56px;
