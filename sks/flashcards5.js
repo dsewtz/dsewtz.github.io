@@ -568,14 +568,6 @@ document.addEventListener('keydown', (e) => {
    ========================================================================== */
 let chaptersCache = null;
 
-async function loadChaptersData() {
-  if (chaptersCache) return chaptersCache;
-  const res = await fetch('./chapters.json');
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  chaptersCache = await res.json();
-  return chaptersCache;
-}
-
 function renderCards(cards) {
   speechManager.stop();
   const deck = document.querySelector('.deck');
@@ -590,20 +582,22 @@ function renderCards(cards) {
   document.dispatchEvent(new CustomEvent('chapter-changed'));
 }
 
-async function switchChapter(chapterKey) {
+function switchChapter(chapterKey) {
   store.setMeta({ activeChapter: chapterKey });
   document.querySelectorAll('.chapter-tab').forEach((t) =>
     t.setAttribute('aria-selected', String(t.dataset.chapter === chapterKey))
   );
 
-  try {
-    const data = await loadChaptersData();
-    const chapter = data[chapterKey] || Object.values(data)[0];
-    if (chapter?.cards?.length) renderCards(chapter.cards);
-  } catch {
-    alert('Konnte "chapters.json" nicht laden. Bitte per Webserver / GitHub Pages ausführen.');
+  const data = window.CHAPTERS_DATA;
+  if (!data || !Object.keys(data).length) {
+    alert('Konnte "chapters.js" nicht laden. Bitte prüfen, ob die Datei vorhanden ist.');
+    return;
   }
+
+  const chapter = data[chapterKey] || Object.values(data)[0];
+  if (chapter?.cards?.length) renderCards(chapter.cards);
 }
+
 
 document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.chapter-tab[data-chapter]').forEach((tab) =>

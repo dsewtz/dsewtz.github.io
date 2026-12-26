@@ -373,6 +373,7 @@ body[data-mode="read"] flash-card .reveal-wrapper {
 }
 
 flash-card {
+  position: relative;
   display: block;
   width: 100%;
   margin-bottom: 1rem;
@@ -401,6 +402,7 @@ flash-card .question-row {
   display: flex;
   align-items: baseline;
   gap: 0.65rem;
+  padding-right: 46px;
 }
 
 flash-card .question-number {
@@ -582,13 +584,15 @@ quiz-stats .offline-badge.ready {
 }
 
 .mic-btn {
-  position: relative;
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 36px;
   height: 36px;
-  flex-shrink: 0;
   border-radius: 9999px;
   border: 1px solid #cbd5e1;
   background: #ffffff;

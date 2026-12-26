@@ -1,14 +1,13 @@
-const CACHE_NAME = 'elwis-lernkarten-v5';
+const CACHE_NAME = 'elwis-lernkarten-v7';
 
 const CORE_ASSETS = [
   './',
   './index.html',
   './flashcards5.css',
+  './chapters.js',
   './flashcards5.js',
-  './chapters.json',
   './manifest.json',
-  './icon.svg',
-  './css/bootstrap.min.css'
+  './icon.svg'
 ];
 
 // Paste the file list from your flat "img/" folder here:

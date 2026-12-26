@@ -1,4 +1,4 @@
-{
+window.CHAPTERS_DATA = {
   "Navigation.htm": {
     "title": "Navigation",
     "file": "Navigation.htm",
@@ -3219,4 +3219,4 @@
       }
     ]
   }
-}
+};

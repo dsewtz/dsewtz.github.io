@@ -214,6 +214,12 @@ def main():
         default=Path("chapters.json"),
         help="Output JSON file path (default: chapters.json)",
     )
+    arg_parser.add_argument(
+        "--js",
+        type=Path,
+        default=Path("chapters.js"),
+        help="Output JS file exposing window.CHAPTERS_DATA (default: chapters.js)",
+    )
     args = arg_parser.parse_args()
 
     input_files = args.files or DEFAULT_CHAPTER_FILES
@@ -234,6 +240,13 @@ def main():
         json.dumps(chapters, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+    json_text = json.dumps(chapters, ensure_ascii=False, indent=2) + "\n"
+    args.output.write_text(json_text, encoding="utf-8")
+    print(f"Wrote {len(chapters)} chapters to {args.output}")
+
+    if args.js:
+        args.js.write_text(f"window.CHAPTERS_DATA = {json_text.rstrip()};\n", encoding="utf-8")
+        print(f"Wrote {len(chapters)} chapters to {args.js}")
     print(f"Wrote {len(chapters)} chapters to {args.output}")
 
 
